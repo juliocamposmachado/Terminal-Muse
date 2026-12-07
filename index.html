@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Terminal Muse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0f0e; --panel:#111613; --panel2:#161c18; --line:#232b26;
+    --term-bg:#0a0d0b; --term-line:#1e2a22;
+    --text:#e8ede9; --muted:#9aa8a0; --muted2:#6f7f74;
+    --green:#3ddc84; --green-dim:#1f3d2c; --amber:#f5b942; --red:#ff6b6b; --cyan:#56ccf2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+  button,[role="button"],input,select{font-family:inherit}
+  button{min-height:38px}
+  a{color:var(--green)}
+
+  .wrap{max-width:1240px;margin:0 auto;padding:14px 14px 28px}
+  /* TOP BAR */
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:6px 2px 14px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand-mark{width:42px;height:42px;border-radius:10px;background:#0f1a13;border:1px solid #24402e;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:800;color:var(--green);font-size:18px;flex:none}
+  .brand h1{font-size:20px;line-height:1;margin:0;letter-spacing:-.02em}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.3}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+  .dot{width:9px;height:9px;border-radius:50%;background:#8a8a8a;flex:none}
+  .dot.on{background:var(--green);box-shadow:0 0 0 4px rgba(61,220,132,.15)}
+  .dot.off{background:var(--amber)}
+  .dot.err{background:var(--red)}
+
+  /* CONNECTION CARD */
+  .conn{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .conn-grid{display:grid;grid-template-columns:1.4fr .9fr auto;gap:10px}
+  @media(max-width:760px){.conn-grid{grid-template-columns:1fr}}
+  label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;display:block;margin-bottom:6px}
+  .field{width:100%;background:#0d110e;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:14px;outline:none}
+  .field:focus{border-color:#2f5c3e;box-shadow:0 0 0 3px rgba(61,220,132,.12)}
+  .field.mono{font-family:"JetBrains Mono",monospace;font-size:13px}
+  .btn{border:0;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .btn-primary{background:var(--green);color:#06130b}
+  .btn-ghost{background:#1a211c;color:var(--text);border:1px solid var(--line)}
+  .btn:active{transform:translateY(1px)}
+  .conn-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+  .quick-bridges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{border:1px solid var(--line);background:#141a16;color:var(--text);border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;min-height:36px}
+  .chip b{color:var(--green);font-family:"JetBrains Mono",monospace;font-weight:600}
+  .conn-note{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+  .conn-note code{font-family:"JetBrains Mono",monospace;background:#0d110e;border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:12px;color:#cfe8d6}
+
+  /* LAYOUT */
+  .layout{display:grid;grid-template-columns:1.65fr .95fr;gap:14px;margin-top:14px;align-items:start}
+  @media(max-width:920px){.layout{grid-template-columns:1fr}}
+
+  /* TERMINAL */
+  .terminal{background:var(--term-bg);border:1px solid var(--term-line);border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .term-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#101512;border-bottom:1px solid var(--term-line)}
+  .traffic{display:flex;gap:7px}
+  .traffic span{width:11px;height:11px;border-radius:50%;display:block}
+  .term-title{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .term-actions{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:#161c18;color:var(--text);cursor:pointer;display:grid;place-items:center;font-size:15px}
+  .quick-row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--term-line);background:#0d100e}
+  .qbtn{font-family:"JetBrains Mono",monospace;font-size:12.5px;border:1px solid #243028;background:#121713;color:#d7e6da;border-radius:999px;padding:7px 11px;cursor:pointer;min-height:36px}
+  .qbtn:hover{border-color:#355242}
+  .output{height:430px;overflow:auto;padding:14px 14px 8px;font-family:"JetBrains Mono",monospace;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  @media(max-width:600px){.output{height:380px;font-size:13px}}
+  .output .dim{color:#7d8f83}.output .grn{color:var(--green)}.output .amb{color:var(--amber)}.output .cyn{color:var(--cyan)}.output .red{color:var(--red)}.output .wht{color:#f2f5f2}
+  .input-zone{border-top:1px solid var(--term-line);padding:10px 12px 12px;background:#0b0e0c;position:relative}
+  .prompt-line{display:flex;align-items:flex-start;gap:8px}
+  .prompt{font-family:"JetBrains Mono",monospace;font-size:13.5px;color:var(--green);white-space:nowrap;padding-top:9px}
+  .prompt .path{color:var(--cyan)}
+  .input-wrap{flex:1;position:relative;min-width:0}
+  #cmdInput{width:100%;background:transparent;border:0;outline:none;color:#fff;font-family:"JetBrains Mono",monospace;font-size:14.5px;padding:9px 2px;caret-color:var(--green)}
+  #ghost{position:absolute;left:2px;top:9px;font-family:"JetBrains Mono",monospace;font-size:14.5px;color:#3f5547;pointer-events:none;white-space:pre;overflow:hidden;max-width:100%}
+  #ghost b{color:transparent;font-weight:400}
+  .suggest{margin-top:8px;border:1px solid #223028;background:#101511;border-radius:12px;overflow:hidden;display:none}
+  .suggest.open{display:block}
+  .suggest button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid #1a221c;color:var(--text);padding:10px 12px;cursor:pointer;min-height:44px}
+  .suggest button:last-child{border-bottom:0}
+  .suggest button.active,.suggest button:hover{background:#18251b}
+  .suggest .sc{font-family:"JetBrains Mono",monospace;font-size:13px;color:#eaffef;white-space:nowrap}
+  .suggest .sd{font-size:12.5px;color:var(--muted);margin-left:auto;text-align:right}
+  .suggest .muse-tag{font-size:10px;letter-spacing:.06em;font-weight:800;color:#06130b;background:var(--green);padding:2px 6px;border-radius:999px;flex:none}
+  .hints{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;color:var(--muted2);font-size:12px}
+  .hints kbd{font-family:"JetBrains Mono",monospace;background:#161c18;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#cbd5cd;font-size:11px}
+
+  /* MUSE PANEL */
+  .side{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h2{font-size:15px;margin:0 0 4px;letter-spacing:-.01em}
+  .card p.sub{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
+  .muse-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--green);background:var(--green-dim);border:1px solid #2a4d36;padding:4px 8px;border-radius:999px;margin-bottom:10px}
+  textarea.field{resize:vertical;min-height:74px;line-height:1.5}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .generated{margin-top:12px;background:#0d110e;border:1px dashed #2c4635;border-radius:12px;padding:12px;display:none}
+  .generated.open{display:block}
+  .generated code{display:block;font-family:"JetBrains Mono",monospace;font-size:14px;color:#eaffef;word-break:break-all;line-height:1.5}
+  .generated p{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+  .explain-box{margin-top:12px;background:#0d110e;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.6;color:#dbe6dd;display:none}
+  .explain-box.open{display:block}
+  .explain-box code{font-family:"JetBrains Mono",monospace;color:var(--green);font-size:13px}
+  .examples{display:flex;flex-direction:column;gap:8px}
+  .ex{width:100%;text-align:left;background:#141a16;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;cursor:pointer;font-size:13.5px;line-height:1.4}
+  .ex span{display:block;color:var(--muted);font-family:"JetBrains Mono",monospace;font-size:12px;margin-top:3px}
+  .history-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+  .hist{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#0d110e;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;color:#cfe0d3;text-align:left;width:100%;min-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .empty{color:var(--muted2);font-size:13px}
+  .steps{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .steps b{color:var(--text)}
+  .steps code{font-family:"JetBrains Mono",monospace;font-size:12px;background:#0d110e;border:1px solid var(--line);padding:1px 5px;border-radius:5px;color:#cfe8d6}
+  .warn{border-color:#4a3a1a;background:#17130a}
+  .warn p{color:#e8d9ae;font-size:13px;line-height:1.55;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">&gt;_</div>
+      <div>
+        <h1>Terminal Muse</h1>
+        <p>Terminal de verdade no navegador, ligado à ponte do seu computador — com o Muse completando os comandos.</p>
+      </div>
+    </div>
+    <div class="status-pill" id="statusPill"><span class="dot off" id="statusDot"></span><span id="statusText">Modo demonstração — ponte desconectada</span></div>
+  </div>
+
+  <!-- CONNECTION -->
+  <section class="conn" aria-label="Conexão com o computador local">
+    <div class="conn-grid">
+      <div>
+        <label for="bridgeUrl">Endereço da ponte (NEXUS Bridge)</label>
+        <input class="field mono" id="bridgeUrl" value="https://scorch-tweed-glancing.ngrok-free.dev" spellcheck="false" autocomplete="off" />
+      </div>
+      <div>
+        <label for="bridgeToken">Token da ponte</label>
+        <input class="field mono" id="bridgeToken" type="password" placeholder="Cole o token de ~/.nexus_bridge_token" spellcheck="false" autocomplete="off" />
+      </div>
+      <div class="conn-actions">
+        <button class="btn btn-primary" id="btnConnect">Conectar ao PC</button>
+        <button class="btn btn-ghost" id="btnTest">Testar status</button>
+      </div>
+    </div>
+    <div class="quick-bridges">
+      <button class="chip" data-bridge="https://scorch-tweed-glancing.ngrok-free.dev">Ponte atual · <b>ngrok</b></button>
+      <button class="chip" data-bridge="http://localhost:8443">Neste computador · <b>localhost:8443</b></button>
+      <button class="chip" data-bridge="http://127.0.0.1:8443">Alternativo · <b>127.0.0.1:8443</b></button>
+    </div>
+    <p class="conn-note">Sem ponte conectada, o terminal roda em <b>modo demonstração</b> com um sistema simulado — dá pra treinar comandos e testar o autocompletar do Muse. Com a ponte no ar (túnel ngrok + <code>nexus_bridge</code> rodando no notebook), os comandos <code>STATUS</code>, <code>LISTAR</code> e <code>DIAGNOSTICO</code> são enviados pro seu PC de verdade. Comandos destrutivos como <code>rm -rf /</code> são bloqueados aqui também.</p>
+  </section>
+
+  <div class="layout">
+    <!-- TERMINAL -->
+    <section class="terminal" aria-label="Terminal">
+      <div class="term-head">
+        <div class="traffic"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
+        <div class="term-title">julio@notebook — zsh — Terminal Muse</div>
+        <div class="term-actions">
+          <button class="icon-btn" id="btnCopy" title="Copiar saída do terminal" aria-label="Copiar saída">⧉</button>
+          <button class="icon-btn" id="btnClearTop" title="Limpar terminal" aria-label="Limpar terminal">⌫</button>
+        </div>
+      </div>
+      <div class="quick-row">
+        <button class="qbtn" data-cmd="STATUS">STATUS</button>
+        <button class="qbtn" data-cmd="LISTAR">LISTAR</button>
+        <button class="qbtn" data-cmd="DIAGNOSTICO">DIAGNOSTICO</button>
+        <button class="qbtn" data-cmd="neofetch">neofetch</button>
+        <button class="qbtn" data-cmd="ls -la">ls -la</button>
+        <button class="qbtn" data-cmd="df -h">df -h</button>
+        <button class="qbtn" data-cmd="help">help</button>
+      </div>
+      <div class="output" id="output" tabindex="0"></div>
+      <div class="input-zone">
+        <div class="prompt-line">
+          <div class="prompt">julio@notebook <span class="path" id="promptPath">~</span> $</div>
+          <div class="input-wrap">
+            <div id="ghost" aria-hidden="true"></div>
+            <input id="cmdInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite um comando… o Muse completa pra você" aria-label="Digite um comando" />
+          </div>
+        </div>
+        <div class="suggest" id="suggest"></div>
+        <div class="hints">
+          <span><kbd>Tab</kbd> completar</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> sugestões / histórico</span>
+          <span><kbd>Enter</kbd> executar</span>
+          <span><kbd>Ctrl</kbd>+<kbd>L</kbd> limpar</span>
+          <span><kbd>Ctrl</kbd>+<kbd>C</kbd> cancelar linha</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MUSE SIDE -->
+    <aside class="side">
+      <div class="card">
+        <div class="muse-badge">✦ Muse · autocompletar ligado</div>
+        <h2>Peça em português, o Muse monta o comando</h2>
+        <p class="sub">Escreva o que você quer fazer. O Muse traduz pra comando de terminal, explica e deixa pronto pra executar.</p>
+        <label for="nlInput">O que você quer fazer no computador?</label>
+        <textarea class="field" id="nlInput" placeholder="Ex.: ver quanto espaço livre tem no disco, listar os arquivos da pasta atual, ver os programas que mais usam memória…"></textarea>
+        <div class="row">
+          <button class="btn btn-primary" id="btnGenerate">Gerar comando</button>
+          <button class="btn btn-ghost" id="btnExplain">Explicar o que digitei</button>
+        </div>
+        <div class="generated" id="generatedBox">
+          <code id="generatedCmd"></code>
+          <p id="generatedWhy"></p>
+          <div class="row">
+            <button class="btn btn-primary" id="btnUseCmd">Usar no terminal</button>
+            <button class="btn btn-ghost" id="btnRunCmd">Executar agora</button>
+          </div>
+        </div>
+        <div class="explain-box" id="explainBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Experimente pedir</h2>
+        <p class="sub">Toque num exemplo e veja o Muse gerar o comando.</p>
+        <div class="examples">
+          <button class="ex" data-nl="ver o status do computador">Ver o status do computador <span>→ STATUS</span></button>
+          <button class="ex" data-nl="listar os arquivos da pasta atual">Listar os arquivos da pasta atual <span>→ ls -la</span></button>
+          <button class="ex" data-nl="ver quanto espaço livre tem no disco">Ver espaço livre no disco <span>→ df -h</span></button>
+          <button class="ex" data-nl="ver a memória RAM livre">Ver a memória RAM <span>→ free -h</span></button>
+          <button class="ex" data-nl="fazer um diagnóstico completo">Diagnóstico completo <span>→ DIAGNOSTICO</span></button>
+          <button class="ex" data-nl="ver há quanto tempo o pc está ligado">Tempo ligado do PC <span>→ uptime</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Histórico desta sessão</h2>
+        <p class="sub">Toque pra colocar o comando de volta na linha.</p>
+        <div class="history-list" id="historyList"><span class="empty">Nenhum comando executado ainda.</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Como ligar no seu PC de verdade</h2>
+        <ol class="steps">
+          <li>No notebook, deixe a <b>ponte NEXUS</b> rodando (ela escuta na porta <code>8443</code>).</li>
+          <li>Deixe o <b>túnel ngrok</b> no ar — a URL gratuita muda a cada reinício, atualize o campo acima.</li>
+          <li>Cole o <b>token</b> de <code>~/.nexus_bridge_token</code> e toque em <b>Conectar ao PC</b>.</li>
+          <li>Ponto verde no topo = comandos indo pro seu computador. Âmbar = demonstração local.</li>
+        </ol>
+      </div>
+
+      <div class="card warn">
+        <p><b>Segurança:</b> o token fica só nesta aba, nunca é salvo. Comandos destrutivos (<code style="font-family:'JetBrains Mono',monospace">rm -rf /</code>, formatação, desligar) são bloqueados no terminal e na ponte. Confira sempre o comando gerado antes de executar no PC real.</p>
+      </div>
+    </aside>
+  </div>
+
+  <p style="color:var(--muted2);font-size:12.5px;line-height:1.6;margin:16px 2px 0">Terminal Muse · Feito pro notebook do Julio (Zorin / Linux). No modo demonstração, arquivos, disco e memória são simulados nesta página — com a ponte conectada, as respostas vêm do computador de verdade.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var output = document.getElementById('output');
+  var input = document.getElementById('cmdInput');
+  var ghost = document.getElementById('ghost');
+  var suggestBox = document.getElementById('suggest');
+  var promptPath = document.getElementById('promptPath');
+  var statusDot = document.getElementById('statusDot');
+  var statusText = document.getElementById('statusText');
+  var historyList = document.getElementById('historyList');
+
+  var connected = false;
+  var cwd = '~';
+  var history = [];
+  var histIdx = -1;
+  var suggIdx = -1;
+  var currentSuggestions = [];
+
+  /* ---------- Simulated filesystem ---------- */
+  var FS = {
+    '~': ['Documentos/','Downloads/','Imagens/','Música/','Vídeos/','projetos/','nexus_bridge.py','.nexus_bridge_token','encontre-me-curta/'],
+    '~/projetos': ['box-juliette-psicose/','nexus-voice-ia-2026/','juliettepsicose2d/','muse-nexus/'],
+    '~/Documentos': ['juliette-psicose/','ifsc/','esporte-sp-2027.pdf'],
+    '~': null
+  };
+  FS['~'] = ['Documentos/','Downloads/','Imagens/','Música/','Vídeos/','projetos/','encontre-me-curta/','nexus_bridge.py','LEIA-ME.txt'];
+
+  /* ---------- Command catalog for Muse autocomplete ---------- */
+  var CATALOG = [
+    {c:'STATUS', d:'Status do PC via ponte NEXUS (sistema, uptime, disco)'},
+    {c:'LISTAR', d:'Lista arquivos/pastas via ponte NEXUS'},
+    {c:'DIAGNOSTICO', d:'Diagnóstico completo via ponte NEXUS'},
+    {c:'ls', d:'Lista arquivos da pasta atual'},
+    {c:'ls -la', d:'Lista tudo, incluindo ocultos, com detalhes'},
+    {c:'ls -lh', d:'Lista com tamanhos legíveis (KB, MB, GB)'},
+    {c:'pwd', d:'Mostra a pasta atual'},
+    {c:'cd ', d:'Entra numa pasta — ex.: cd projetos'},
+    {c:'cd ..', d:'Volta uma pasta'},
+    {c:'cat ', d:'Mostra o conteúdo de um arquivo'},
+    {c:'clear', d:'Limpa a tela do terminal'},
+    {c:'help', d:'Lista os comandos disponíveis'},
+    {c:'history', d:'Mostra o histórico de comandos'},
+    {c:'whoami', d:'Mostra o usuário atual'},
+    {c:'date', d:'Data e hora de agora'},
+    {c:'echo ', d:'Imprime um texto — ex.: echo olá'},
+    {c:'neofetch', d:'Resumo bonito do sistema'},
+    {c:'uname -a', d:'Informações do kernel Linux'},
+    {c:'df -h', d:'Espaço livre e usado nos discos'},
+    {c:'free -h', d:'Memória RAM livre e usada'},
+    {c:'uptime', d:'Há quanto tempo o PC está ligado'},
+    {c:'ps aux', d:'Todos os processos em execução'},
+    {c:'top', d:'Processos em tempo real (simulado aqui)'},
+    {c:'ip a', d:'Endereços de rede do computador'},
+    {c:'ping google.com', d:'Testa a conexão com a internet'},
+    {c:'git status', d:'Estado do repositório git atual'},
+    {c:'git log --oneline -5', d:'Últimos 5 commits, resumidos'},
+    {c:'git pull', d:'Baixa as novidades do repositório'},
+    {c:'python3 --version', d:'Versão do Python instalada'},
+    {c:'node --version', d:'Versão do Node.js instalada'},
+    {c:'mkdir ', d:'Cria uma pasta nova'},
+    {c:'touch ', d:'Cria um arquivo vazio'}
+  ];
+
+  var EXPLAIN = {
+    'ls':'<code>ls</code> lista os arquivos e pastas do diretório atual. Com <code>-la</code> mostra também arquivos ocultos (que começam com ponto) e detalhes como tamanho e data.',
+    'cd':'<code>cd</code> muda a pasta atual do terminal. <code>cd ..</code> volta um nível; <code>cd ~</code> volta pra sua pasta pessoal.',
+    'pwd':'<code>pwd</code> imprime o caminho completo da pasta onde o terminal está agora.',
+    'df':'<code>df -h</code> mostra quanto espaço cada disco/partição tem — total, usado, livre e percentual. O <code>-h</code> deixa os tamanhos legíveis (GB/MB).',
+    'free':'<code>free -h</code> mostra a memória RAM: total, usada, livre e o cache. Útil quando o PC está lento.',
+    'ps':'<code>ps aux</code> lista todos os processos rodando, com usuário, consumo de CPU/memória e o comando de cada um.',
+    'git':'Comandos <code>git</code> controlam o versionamento do código. <code>git status</code> mostra o que mudou; <code>git log</code> mostra o histórico; <code>git pull</code> baixa novidades.',
+    'STATUS':'<code>STATUS</code> é um comando da sua ponte NEXUS: pede ao notebook o estado geral (sistema, tempo ligado, disco) e devolve aqui no terminal.',
+    'LISTAR':'<code>LISTAR</code> é um comando da ponte NEXUS: lista o conteúdo da pasta monitorada no seu computador de verdade.',
+    'DIAGNOSTICO':'<code>DIAGNOSTICO</code> roda a bateria de verificações da ponte NEXUS no notebook e devolve o relatório aqui.'
+  };
+
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function print(html, cls){
+    var div = document.createElement('div');
+    if(cls) div.className = cls;
+    div.innerHTML = html;
+    output.appendChild(div);
+    output.scrollTop = output.scrollHeight;
+  }
+  function printText(t, cls){ print(esc(t), cls); }
+  function printPrompt(cmd){
+    print('<span class="grn">julio@notebook</span> <span class="cyn">'+esc(cwd)+'</span> <span class="dim">$</span> <span class="wht">'+esc(cmd)+'</span>');
+  }
+
+  /* ---------- Welcome ---------- */
+  function welcome(){
+    print('<span class="grn">Terminal Muse</span> <span class="dim">— terminal no navegador com autocompletar do Muse</span>');
+    print('<span class="dim">Digite</span> <span class="wht">help</span> <span class="dim">pra ver os comandos, ou comece a digitar e use</span> <span class="wht">Tab</span> <span class="dim">pra aceitar a sugestão do Muse.</span>');
+    print('<span class="amb">● Modo demonstração:</span> <span class="dim">ponte desconectada. Conecte acima pra falar com o PC de verdade.</span>');
+    print('');
+  }
+  welcome();
+
+  /* ---------- Suggestions / autocomplete ---------- */
+  function computeSuggestions(val){
+    if(!val) return [];
+    var v = val.toLowerCase();
+    var out = [];
+    CATALOG.forEach(function(item){
+      if(item.c.toLowerCase().indexOf(v) === 0 && item.c.toLowerCase() !== v) out.push(item);
+    });
+    // file completion after ls / cd / cat
+    var parts = val.split(/\s+/);
+    if(parts.length === 2 && ['ls','cd','cat'].indexOf(parts[0]) === 0){
+      var dir = FS[cwd] || [];
+      dir.forEach(function(f){
+        var cand = parts[0] + ' ' + f.replace(/\/$/,'');
+        if(cand.toLowerCase().indexOf(v) === 0) out.push({c:cand, d: f.slice(-1)==='/' ? 'Pasta em '+cwd : 'Arquivo em '+cwd});
+      });
+    }
+    // history matches
+    history.slice().reverse().forEach(function(h){
+      if(h.toLowerCase().indexOf(v) === 0 && h !== val){
+        var exists = out.some(function(o){return o.c===h;});
+        if(!exists) out.push({c:h, d:'Do seu histórico'});
+      }
+    });
+    return out.slice(0,6);
+  }
+
+  function renderSuggestions(){
+    var val = input.value;
+    currentSuggestions = computeSuggestions(val);
+    suggIdx = currentSuggestions.length ? 0 : -1;
+    if(!val || !currentSuggestions.length){
+      suggestBox.className = 'suggest'; suggestBox.innerHTML = '';
+      ghost.innerHTML = '';
+      return;
+    }
+    // ghost text: first suggestion completion
+    var first = currentSuggestions[0].c;
+    if(first.toLowerCase().indexOf(val.toLowerCase()) === 0){
+      ghost.innerHTML = '<b>'+esc(val)+'</b>' + esc(first.slice(val.length));
+    } else ghost.innerHTML = '';
+    suggestBox.className = 'suggest open';
+    suggestBox.innerHTML = '';
+    currentSuggestions.forEach(function(s, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      if(i === suggIdx) b.className = 'active';
+      b.innerHTML = '<span class="muse-tag">MUSE</span><span class="sc">'+esc(s.c)+'</span><span class="sd">'+esc(s.d)+'</span>';
+      b.addEventListener('mousedown', function(e){ e.preventDefault(); acceptSuggestion(i, false); });
+      suggestBox.appendChild(b);
+    });
+  }
+  function acceptSuggestion(i, run){
+    if(i < 0 || i >= currentSuggestions.length) return;
+    input.value = currentSuggestions[i].c;
+    renderSuggestions();
+    input.focus();
+    if(run) runCommand(input.value);
+  }
+  function highlightSuggestion(){
+    var btns = suggestBox.querySelectorAll('button');
+    btns.forEach(function(b,i){ b.className = i===suggIdx ? 'active' : ''; });
+    if(currentSuggestions[suggIdx]){
+      var s = currentSuggestions[suggIdx].c, val = input.value;
+      if(s.toLowerCase().indexOf(val.toLowerCase())===0) ghost.innerHTML = '<b>'+esc(val)+'</b>'+esc(s.slice(val.length));
+    }
+  }
+
+  input.addEventListener('input', function(){ histIdx = -1; renderSuggestions(); });
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Tab'){
+      e.preventDefault();
+      if(currentSuggestions.length) acceptSuggestion(suggIdx < 0 ? 0 : suggIdx, false);
+    } else if(e.key === 'ArrowDown'){
+      if(suggestBox.classList.contains('open') && currentSuggestions.length){
+        e.preventDefault(); suggIdx = (suggIdx+1) % currentSuggestions.length; highlightSuggestion();
+      }
+    } else if(e.key === 'ArrowUp'){
+      if(suggestBox.classList.contains('open') && currentSuggestions.length && histIdx === -1 && suggIdx > 0){
+        e.preventDefault(); suggIdx--; highlightSuggestion();
+      } else if(history.length){
+        e.preventDefault();
+        histIdx = histIdx === -1 ? history.length-1 : Math.max(0, histIdx-1);
+        input.value = history[histIdx]; renderSuggestions();
+      }
+    } else if(e.key === 'Enter'){
+      e.preventDefault(); runCommand(input.value);
+    } else if(e.key === 'l' && e.ctrlKey){
+      e.preventDefault(); output.innerHTML=''; 
+    } else if(e.key === 'c' && e.ctrlKey){
+      if(!window.getSelection().toString()){
+        printPrompt(input.value + ' ^C'); input.value=''; renderSuggestions();
+      }
+    }
+  });
+  document.querySelector('.terminal').addEventListener('click', function(e){
+    if(e.target.closest('button')) return;
+    input.focus();
+  });
+
+  /* ---------- History UI ---------- */
+  function renderHistory(){
+    if(!history.length){ historyList.innerHTML = '<span class="empty">Nenhum comando executado ainda.</span>'; return; }
+    historyList.innerHTML = '';
+    history.slice().reverse().slice(0,20).forEach(function(h){
+      var b = document.createElement('button');
+      b.className = 'hist'; b.textContent = h;
+      b.addEventListener('click', function(){ input.value = h; renderSuggestions(); input.focus(); });
+      historyList.appendChild(b);
+    });
+  }
+
+  /* ---------- Blocked commands ---------- */
+  function isBlocked(cmd){
+    var c = cmd.trim().toLowerCase();
+    return /(^|\s)rm\s+-rf\s+\/($|\s)/.test(c) || c.indexOf('mkfs')===0 || c.indexOf(':(){')===0 || c==='shutdown' || c==='reboot' || /^sudo\s+rm/.test(c) || c.indexOf('dd if=')===0;
+  }
+
+  /* ---------- Bridge ---------- */
+  function bridgeBase(){
+    return document.getElementById('bridgeUrl').value.trim().replace(/\/+$/,'');
+  }
+  function setStatus(mode, text){
+    statusDot.className = 'dot ' + mode;
+    statusText.textContent = text;
+  }
+  function callBridge(command){
+    var base = bridgeBase();
+    var token = document.getElementById('bridgeToken').value.trim();
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
+    var headers = {'Content-Type':'application/json','ngrok-skip-browser-warning':'true'};
+    if(token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(base + '/execute', {
+      method:'POST', headers:headers, signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({command: command, token: token, cmd: command})
+    }).then(function(r){
+      if(timer) clearTimeout(timer);
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function(t){
+      try { var j = JSON.parse(t); return (j.output || j.result || j.stdout || t).toString(); }
+      catch(e){ return t; }
+    });
+  }
+  function testBridge(silent){
+    var base = bridgeBase();
+    if(!base){ setStatus('err','Informe o endereço da ponte'); return Promise.resolve(false); }
+    setStatus('off','Testando a ponte…');
+    return callBridge('STATUS').then(function(out){
+      connected = true;
+      setStatus('on','Conectado ao PC · ponte respondendo');
+      if(!silent){ print('<span class="grn">✓ Ponte conectada.</span> <span class="dim">Resposta do notebook:</span>'); printText(out); print(''); }
+      return true;
+    }).catch(function(err){
+      // try a plain GET as a liveness check
+      return fetch(base + '/', {headers:{'ngrok-skip-browser-warning':'true'}}).then(function(){
+        connected = true; setStatus('on','Ponte no ar · ' + base.replace(/^https?:\/\//,''));
+        if(!silent){ print('<span class="grn">✓ Ponte no ar</span> <span class="dim">em '+esc(base)+' — comandos serão enviados pra ela.</span>'); print(''); }
+        return true;
+      }).catch(function(){
+        connected = false;
+        setStatus('err','Ponte não respondeu — modo demonstração');
+        if(!silent){ print('<span class="red">✗ Não consegui falar com a ponte</span> <span class="dim">('+esc(err && err.message ? err.message : 'sem resposta')+'). Confira se o túnel ngrok e o nexus_bridge estão rodando no notebook. Seguindo em modo demonstração.</span>'); print(''); }
+        return false;
+      });
+    });
+  }
+  document.getElementById('btnConnect').addEventListener('click', function(){ testBridge(false); });
+  document.getElementById('btnTest').addEventListener('click', function(){
+    printPrompt('STATUS');
+    if(connected || bridgeBase()){ testBridge(false); } else { simulate('STATUS'); }
+  });
+  document.querySelectorAll('[data-bridge]').forEach(function(ch){
+    ch.addEventListener('click', function(){
+      document.getElementById('bridgeUrl').value = ch.getAttribute('data-bridge');
+      connected = false; setStatus('off','Endereço atualizado — toque em Conectar ao PC');
+    });
+  });
+
+  /* ---------- Simulated execution ---------- */
+  function nowStr(){
+    try { return new Date().toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+    catch(e){ return new Date().toString(); }
+  }
+  function simulate(raw){
+    var cmd = raw.trim();
+    var parts = cmd.split(/\s+/);
+    var base = (parts[0]||'').toLowerCase();
+    var arg = parts.slice(1).join(' ');
+
+    if(cmd === '') return;
+    if(base === 'clear'){ output.innerHTML=''; return; }
+    if(base === 'help'){
+      print('<span class="wht">Comandos disponíveis</span> <span class="dim">(demonstração + ponte)</span>');
+      CATALOG.forEach(function(i){ print('  <span class="grn">'+esc(i.c.padEnd ? i.c.padEnd(22) : i.c)+'</span><span class="dim">'+esc(i.d)+'</span>'); });
+      print(''); return;
+    }
+    if(base === 'history'){ history.forEach(function(h,i){ print('  <span class="dim">'+(i+1)+'</span>  '+esc(h)); }); print(''); return; }
+    if(base === 'pwd'){ printText(cwd === '~' ? '/home/julio' : '/home/julio/' + cwd.replace('~/','')); print(''); return; }
+    if(base === 'whoami'){ print('julio'); print(''); return; }
+    if(base === 'date'){ printText(nowStr()); print(''); return; }
+    if(base === 'echo'){ printText(arg); print(''); return; }
+    if(base === 'status'){
+      print('<span class="wht">STATUS — notebook do Julio</span> <span class="dim">(simulado)</span>');
+      print('  Sistema : Zorin OS / Linux x86_64');
+      print('  Usuário : julio  ·  Host: notebook');
+      print('  Ligado há: 3h 42min  ·  Bateria: 87%');
+      print('  Disco   : 212 GB livres de 512 GB');
+      print('  Ponte   : aguardando conexão (modo demonstração)');
+      print(''); return;
+    }
+    if(base === 'listar'){
+      print('<span class="wht">LISTAR — '+esc(cwd)+'</span> <span class="dim">(simulado)</span>');
+      (FS[cwd]||[]).forEach(function(f){ print('  ' + (f.slice(-1)==='/' ? '<span class="cyn">'+esc(f)+'</span>' : esc(f))); });
+      print(''); return;
+    }
+    if(base === 'diagnostico'){
+      print('<span class="wht">DIAGNOSTICO</span> <span class="dim">(simulado — conecte a ponte pro relatório real)</span>');
+      print('  <span class="grn">✓</span> CPU e memória dentro do normal');
+      print('  <span class="grn">✓</span> Disco com espaço livre suficiente');
+      print('  <span class="grn">✓</span> Rede conectada');
+      print('  <span class="amb">!</span> Ponte NEXUS: não conectada nesta sessão');
+      print(''); return;
+    }
+    if(base === 'neofetch'){
+      print('<span class="grn">       ▄▄▄▄▄       </span>  <span class="wht">julio@notebook</span>');
+      print('<span class="grn">     ▄█████████▄    </span>  <span class="dim">──────────────</span>');
+      print('<span class="grn">    ███  ▄▄▄  ███   </span>  SO: Zorin OS (Linux)');
+      print('<span class="grn">    ███ █   █ ███   </span>  Kernel: 6.8.x');
+      print('<span class="grn">     ▀█████████▀    </span>  Shell: zsh + Terminal Muse');
+      print('<span class="grn">       ▀▀▀▀▀       </span>  Ligado há: 3h 42min · RAM: 6,1 / 16 GB');
+      print(''); return;
+    }
+    if(base === 'ls'){
+      var items = FS[cwd] || [];
+      if(arg.indexOf('-l') !== -1){
+        items.forEach(function(f){
+          var isDir = f.slice(-1)==='/';
+          print('<span class="dim">'+(isDir?'drwxr-xr-x':'-rw-r--r--')+'  julio julio  '+ (isDir?'  4,0K ':' 12,4K ') +'</span> '+(isDir?'<span class="cyn">'+esc(f)+'</span>':esc(f)));
+        });
+      } else {
+        print(items.map(function(f){ return f.slice(-1)==='/' ? '<span class="cyn">'+esc(f)+'</span>' : esc(f); }).join('   '));
+      }
+      print(''); return;
+    }
+    if(base === 'cd'){
+      if(!arg || arg === '~'){ cwd = '~'; }
+      else if(arg === '..'){ cwd = '~'; }
+      else {
+        var target = (cwd === '~' ? '~/' : cwd + '/') + arg.replace(/\/$/,'');
+        if(FS[target]) cwd = target;
+        else if((FS[cwd]||[]).indexOf(arg.replace(/\/$/,'')+'/') !== -1){ cwd = target; if(!FS[cwd]) FS[cwd]=[]; }
+        else { print('<span class="red">cd: pasta não encontrada:</span> '+esc(arg)); print(''); promptPath.textContent = cwd; return; }
+      }
+      promptPath.textContent = cwd; print(''); return;
+    }
+    if(base === 'cat'){
+      if(arg.replace(/\/$/,'') === 'LEIA-ME.txt' || arg === 'LEIA-ME.txt'){
+        print('Terminal Muse — peça comandos em português no painel ao lado,');
+        print('ou digite direto aqui. Com a ponte ligada, STATUS, LISTAR e');
+        print('DIAGNOSTICO respondem com dados reais do notebook.');
+      } else if(!arg){ print('<span class="red">cat: falta o nome do arquivo</span> <span class="dim">— tente: cat LEIA-ME.txt</span>'); }
+      else { print('<span class="red">cat:</span> '+esc(arg)+'<span class="dim">: arquivo não encontrado nesta demonstração</span>'); }
+      print(''); return;
+    }
+    if(base === 'df'){ print('Sist. Arq.      Tam. Usado Disp. Uso% Montado em\n/dev/nvme0n1p2  512G  300G  212G  59% /\ntmpfs            16G     0   16G   0% /dev/shm'); print(''); return; }
+    if(base === 'free'){ print('               total        usado        livre\nMem.:           16Gi       6,1Gi       7,8Gi\nSwap:          2,0Gi          0Gi       2,0Gi'); print(''); return; }
+    if(base === 'uptime'){ printText(' ' + new Date().toLocaleTimeString('pt-BR') + ' up 3:42, 1 usuário, carga média: 0,42 0,35 0,28'); print(''); return; }
+    if(base === 'uname'){ print('Linux notebook 6.8.0 x86_64 GNU/Linux (Zorin OS)'); print(''); return; }
+    if(base === 'ps'){ print('<span class="dim">USUÁRIO   PID %CPU %MEM  COMANDO</span>\njulio     1240  2,1  3,4  /usr/bin/gnome-shell\njulio     2318  1,3  2,2  chrome\njulio     3102  0,4  1,1  python3 nexus_bridge.py\njulio     4110  0,1  0,3  zsh'); print(''); return; }
+    if(base === 'top'){ print('<span class="dim">top (foto do momento — demonstração)</span>\nTarefas: 214 no total, 1 em execução\n%Cpu: 8,2 usuário, 2,1 sistema, 89,7 ocioso\nMiB Mem: 16384 total, 7980 livres, 6240 usados'); print(''); return; }
+    if(base === 'ip'){ print('2: wlp2s0: &lt;UP,LOWER_UP&gt;\n    inet 192.168.0.42/24 brd 192.168.0.255 scope global wlp2s0'); print(''); return; }
+    if(base === 'ping'){ print('PING google.com: 64 bytes — tempo=18,4 ms\nPING google.com: 64 bytes — tempo=17,9 ms\n<span class="dim">--- 2 pacotes transmitidos, 2 recebidos, 0% de perda ---</span>'); print(''); return; }
+    if(base === 'git'){
+      if(arg.indexOf('status')===0) print('Na branch <span class="grn">main</span>\nNada a commitar, árvore de trabalho limpa <span class="dim">(demonstração)</span>');
+      else if(arg.indexOf('log')===0) print('a1b2c3d Terminal Muse: primeira versão do terminal web\n9f8e7d6 NEXUS: ponte com token e túnel ngrok\n5c4b3a2 Box Juliette Psicose: mapa de criação');
+      else if(arg.indexOf('pull')===0) print('Já está atualizado. <span class="dim">(demonstração)</span>');
+      else print('<span class="dim">git: tente</span> <span class="wht">git status</span><span class="dim">,</span> <span class="wht">git log --oneline -5</span> <span class="dim">ou</span> <span class="wht">git pull</span>');
+      print(''); return;
+    }
+    if(base === 'python3' || base === 'python'){ print(arg.indexOf('version')!==-1 ? 'Python 3.12.3' : '<span class="dim">python3: rode um script ou use --version (demonstração)</span>'); print(''); return; }
+    if(base === 'node'){ print(arg.indexOf('version')!==-1 ? 'v20.11.0' : '<span class="dim">node: use --version (demonstração)</span>'); print(''); return; }
+    if(base === 'mkdir'){ print(arg ? '<span class="dim">Pasta “'+esc(arg)+'” criada (demonstração — nada foi gravado).</span>' : '<span class="red">mkdir: falta o nome da pasta</span>'); print(''); return; }
+    if(base === 'touch'){ print(arg ? '<span class="dim">Arquivo “'+esc(arg)+'” criado (demonstração).</span>' : '<span class="red">touch: falta o nome do arquivo</span>'); print(''); return; }
+    if(base === 'sudo'){ print('<span class="amb">sudo no Terminal Muse:</span> <span class="dim">comandos administrativos não rodam pelo navegador. Rode direto no notebook.</span>'); print(''); return; }
+
+    // unknown with Muse suggestion
+    var sugg = computeSuggestions(cmd)[0];
+    print('<span class="red">comando não encontrado:</span> '+esc(parts[0]));
+    if(sugg) print('<span class="dim">Muse: você quis dizer</span> <span class="wht">'+esc(sugg.c)+'</span><span class="dim">? Pressione ↑ ou digite o comando.</span>');
+    else print('<span class="dim">Muse: digite</span> <span class="wht">help</span> <span class="dim">pra ver o que eu sei completar, ou peça em português no painel ao lado.</span>');
+    print('');
+  }
+
+  /* ---------- Run ---------- */
+  function runCommand(raw){
+    var cmd = (raw||'').trim();
+    printPrompt(cmd);
+    input.value = ''; ghost.innerHTML=''; suggestBox.className='suggest'; suggestBox.innerHTML='';
+    if(!cmd){ return; }
+    history.push(cmd); histIdx = -1; renderHistory();
+    if(isBlocked(cmd)){
+      print('<span class="red">⛔ Comando bloqueado por segurança:</span> <span class="wht">'+esc(cmd)+'</span>');
+      print('<span class="dim">Esse tipo de comando pode apagar o sistema. Se for mesmo necessário, rode direto no notebook, fora do navegador.</span>');
+      print(''); input.focus(); return;
+    }
+    var upper = cmd.toUpperCase();
+    var isBridgeCmd = ['STATUS','LISTAR','DIAGNOSTICO'].indexOf(upper) === 0;
+    if(connected && isBridgeCmd){
+      print('<span class="dim">→ enviando pra ponte no seu PC…</span>');
+      callBridge(upper).then(function(out){
+        printText(out); print('');
+      }).catch(function(err){
+        connected = false; setStatus('err','Ponte caiu — modo demonstração');
+        print('<span class="red">✗ A ponte não respondeu</span> <span class="dim">(' + esc(err.message||'erro') + '). Mostrando a versão simulada:</span>');
+        simulate(cmd);
+      });
+    } else if(connected && !isBridgeCmd){
+      // try real execution for other commands too; fall back to simulation on failure
+      callBridge(cmd).then(function(out){ printText(out); print(''); })
+      .catch(function(){ simulate(cmd); });
+    } else {
+      simulate(cmd);
+    }
+    input.focus();
+  }
+
+  document.querySelectorAll('[data-cmd]').forEach(function(b){
+    b.addEventListener('click', function(){ runCommand(b.getAttribute('data-cmd')); });
+  });
+  document.getElementById('btnClearTop').addEventListener('click', function(){ output.innerHTML=''; welcome(); input.focus(); });
+  document.getElementById('btnCopy').addEventListener('click', function(){
+    var txt = output.innerText || '';
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        print('<span class="dim">— saída copiada —</span>'); print('');
+      }).catch(function(){});
+    }
+  });
+
+  /* ---------- Natural language -> command (Muse) ---------- */
+  var NL_RULES = [
+    {k:['status','estado do computador','como está o pc','como esta o pc','ver o computador'], c:'STATUS', w:'Pede à ponte NEXUS o estado geral do notebook: sistema, tempo ligado e disco.'},
+    {k:['diagnóstico','diagnostico','verificar problemas','checar o pc','saúde do'], c:'DIAGNOSTICO', w:'Roda a bateria de verificações da ponte NEXUS no seu computador.'},
+    {k:['listar','lista','arquivos','pastas','o que tem'], c:'ls -la', w:'Lista tudo da pasta atual, incluindo arquivos ocultos e detalhes.'},
+    {k:['disco','espaço','armazenamento','hd','ssd'], c:'df -h', w:'Mostra espaço total, usado e livre de cada disco/partição.'},
+    {k:['memória','memoria','ram'], c:'free -h', w:'Mostra a RAM total, usada e livre — bom pra investigar lentidão.'},
+    {k:['processo','programas abertos','mais usam','consumindo','travando'], c:'ps aux', w:'Lista todos os processos em execução com consumo de CPU e memória.'},
+    {k:['ligado','uptime','tempo de atividade'], c:'uptime', w:'Mostra há quanto tempo o computador está ligado sem reiniciar.'},
+    {k:['rede','ip','internet','conexão','conexao'], c:'ip a', w:'Mostra os endereços de rede (IP) do computador.'},
+    {k:['testar a internet','ping','latência','latencia'], c:'ping google.com', w:'Testa se a internet responde e mede o tempo de resposta.'},
+    {k:['data','hora','que horas','que dia'], c:'date', w:'Imprime a data e a hora atuais do sistema.'},
+    {k:['quem sou','usuário','usuario','logado'], c:'whoami', w:'Mostra o nome do usuário logado nesta sessão.'},
+    {k:['onde estou','pasta atual','diretório atual','diretorio atual'], c:'pwd', w:'Mostra o caminho completo da pasta atual do terminal.'},
+    {k:['sistema','versão do linux','versao do linux','kernel','informações do sistema','informacoes do sistema'], c:'neofetch', w:'Mostra um resumo bonito do sistema: SO, kernel, shell e memória.'},
+    {k:['git','repositório','repositorio','commits','alterações no código','alteracoes no codigo'], c:'git status', w:'Mostra o estado do repositório git: branch e arquivos alterados.'},
+    {k:['limpar','limpa a tela'], c:'clear', w:'Limpa toda a saída visível do terminal.'},
+    {k:['histórico','historico','comandos que usei'], c:'history', w:'Lista os comandos executados nesta sessão.'},
+    {k:['ajuda','comandos disponíveis','comandos disponiveis','o que você sabe','o que voce sabe'], c:'help', w:'Lista todos os comandos que o terminal entende.'}
+  ];
+  var generatedCmd = '';
+  function generateFromNL(text){
+    var t = ' ' + (text||'').toLowerCase() + ' ';
+    for(var i=0;i<NL_RULES.length;i++){
+      var r = NL_RULES[i];
+      for(var j=0;j<r.k.length;j++){
+        if(t.indexOf(r.k[j]) !== -1) return r;
+      }
+    }
+    return null;
+  }
+  var genBox = document.getElementById('generatedBox');
+  var genCmdEl = document.getElementById('generatedCmd');
+  var genWhyEl = document.getElementById('generatedWhy');
+  function showGenerated(r){
+    generatedCmd = r.c;
+    genCmdEl.textContent = r.c;
+    genWhyEl.textContent = r.w;
+    genBox.className = 'generated open';
+  }
+  document.getElementById('btnGenerate').addEventListener('click', function(){
+    var v = document.getElementById('nlInput').value.trim();
+    if(!v){ genCmdEl.textContent=''; genWhyEl.textContent='Escreva primeiro o que você quer fazer, em português.'; genBox.className='generated open'; generatedCmd=''; return; }
+    var r = generateFromNL(v);
+    if(r) showGenerated(r);
+    else {
+      generatedCmd = '';
+      genCmdEl.textContent = '—';
+      genWhyEl.textContent = 'Ainda não sei montar esse comando sozinho. Tente reformular (ex.: “ver o disco”, “listar arquivos”, “status do computador”) ou digite o comando direto no terminal — eu completo enquanto você digita.';
+      genBox.className = 'generated open';
+    }
+  });
+  document.querySelectorAll('[data-nl]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var nl = b.getAttribute('data-nl');
+      document.getElementById('nlInput').value = nl;
+      var r = generateFromNL(nl);
+      if(r) showGenerated(r);
+    });
+  });
+  document.getElementById('btnUseCmd').addEventListener('click', function(){
+    if(!generatedCmd) return;
+    input.value = generatedCmd; renderSuggestions(); input.focus();
+    document.querySelector('.terminal').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+  document.getElementById('btnRunCmd').addEventListener('click', function(){
+    if(!generatedCmd) return;
+    runCommand(generatedCmd);
+    document.querySelector('.terminal').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+
+  /* ---------- Explain ---------- */
+  document.getElementById('btnExplain').addEventListener('click', function(){
+    var box = document.getElementById('explainBox');
+    var v = input.value.trim() || generatedCmd;
+    if(!v){
+      box.innerHTML = 'Digite um comando no terminal (ou gere um acima) e eu explico o que ele faz, parte por parte.';
+      box.className = 'explain-box open'; return;
+    }
+    var base = v.split(/\s+/)[0];
+    var key = EXPLAIN[base] || EXPLAIN[base.toUpperCase()];
+    if(key){ box.innerHTML = '<b style="color:#fff">' + esc(v) + '</b><br>' + key; }
+    else {
+      var cat = null;
+      CATALOG.forEach(function(i){ if(i.c === v || i.c.indexOf(v)===0) cat = cat || i; });
+      box.innerHTML = '<b style="color:#fff">' + esc(v) + '</b><br>' + (cat ? esc(cat.d) + '.' : 'Esse comando não está no meu catálogo de demonstração. Com a ponte conectada, ele é enviado pro seu PC — confira a saída no terminal.');
+    }
+    box.className = 'explain-box open';
+  });
+
+  input.focus();
+})();
+</script>
+</body>
+</html>
